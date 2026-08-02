@@ -1,0 +1,4 @@
+hi hello
+I am learning Python programming.
+I want to build AI applications.
+Machine learning is interesting.
