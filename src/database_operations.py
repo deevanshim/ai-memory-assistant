@@ -1,12 +1,27 @@
 import sqlite3
 from file_hash import calculate_hash
 from file_metadata import get_file_metadata
-
+from embeddings import generate_embedding
+from vector_database import add_embedding
+import json
 
 def save_file(data):
 
     file_hash = calculate_hash(data["path"])
     metadata = get_file_metadata(data["path"])
+    embedding = generate_embedding(
+    data.get("content", "")
+)
+    add_embedding(
+    file_hash,
+    data.get("content", ""),
+    embedding,
+    {
+        "filename": data["filename"],
+        "type": data["type"],
+        "path": data["path"]
+    }
+)
 
     connection = sqlite3.connect("database/files.db")
 
@@ -26,8 +41,8 @@ def save_file(data):
 
     cursor.execute("""
     INSERT INTO files
-    (filename, path, file_type, content, file_hash, size, created, modified)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    (filename, path, file_type, content, file_hash, size, created, modified, embedding)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """,
     (
         data["filename"],
@@ -37,7 +52,8 @@ def save_file(data):
         file_hash,
         metadata["size"],
         metadata["created"],
-        metadata["modified"]
+        metadata["modified"],
+        json.dumps(embedding)
     ))
 
     connection.commit()
