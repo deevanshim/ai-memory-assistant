@@ -1,13 +1,14 @@
 from embeddings import generate_embedding
 from vector_database import search_embedding
 from ollama_client import ask_ollama
+from chat_memory import add_message, get_history
 
 
 def answer_question(question):
 
     # 1. Convert question into embedding
     question_embedding = generate_embedding(question)
-
+    history = get_history()
     # 2. Search ChromaDB
     results = search_embedding(question_embedding)
 
@@ -29,36 +30,45 @@ Content:
 
     # 4. Create prompt for Ollama
     prompt = f"""
-You are an AI assistant that answers questions using the user's files.
+You are an AI assistant.
 
-Use ONLY the information provided in the context.
-If the answer is not in the context, say:
-"I could not find that information in your files."
+Use the context and conversation history to answer.
+
+Conversation history:
+{history}
+
 
 Context:
 {context}
 
+
 Question:
 {question}
+
 
 Answer:
 """
 
     # 5. Get answer from Ollama
     answer = ask_ollama(prompt)
-
+    add_message("User", question)
+    add_message("Assistant", answer)
     return answer, metadatas
 
 
 # Main program
-question = input("Ask something: ")
+while True:
 
-response, sources = answer_question(question)
+    question = input("\nYou: ")
 
-print("\nAI Answer:")
-print(response)
+    if question.lower() == "exit":
+        break
 
-print("\nSources:")
+    response, sources = answer_question(question)
 
-for source in sources:
-    print("-", source["filename"])
+    print("\nAI:")
+    print(response)
+
+    print("\nSources:")
+    for source in sources:
+        print("-", source["filename"])
